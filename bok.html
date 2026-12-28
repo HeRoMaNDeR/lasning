@@ -21,7 +21,9 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .plank{height:12px;background:var(--wood2);border-radius:0 0 8px 8px;margin-bottom:22px}
 .spine{width:62px;border:none;border-radius:4px 4px 0 0;padding:10px 4px;writing-mode:vertical-rl;font-family:"Iowan Old Style","Palatino","Georgia",serif;font-size:16px;display:flex;align-items:center;justify-content:center;text-align:center}
 .spine{position:relative}.rib{position:absolute;top:-10px;right:9px;width:13px;height:24px;background:#d8433b;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
-.cont.go{border:2px solid #d8433b}.cont .bm{color:#b8342d}body.night .cont .bm{color:#f0857c}
+.cont.go{border:2px solid var(--soft)}.cont.bmk{position:relative;border:2px solid #d8433b;padding-right:46px}.bmk .rib{top:-2px;right:16px;width:16px;height:34px}
+#mk{position:absolute;right:0;width:52px;height:58px;padding:0;border:0;background:none;z-index:3}#mk i{position:absolute;top:0;right:4px;width:15px;height:26px;background:var(--line);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);transition:height .2s}#mk.on i{height:48px;background:#d8433b}
+#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;background:#3a2412;color:#fff;padding:10px 18px;border-radius:20px;font-size:16px;z-index:6;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}#toast.on{opacity:1}
 .cont{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 12px;font-size:17px}
 .cont small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
 #reader{display:none;height:100%;flex-direction:column;position:relative}
@@ -51,6 +53,7 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 <div id="reader">
 <div id="bar"><button id="b-home" aria-label="Bokhyllan">‹ Hyllan</button><span class="t" id="b-title"></span><button id="b-toc" aria-label="Innehåll">☰</button><button id="b-minus" aria-label="Mindre text">A−</button><button id="b-plus" aria-label="Större text">A+</button><button id="b-night" aria-label="Nattläge">☾</button></div>
 <div id="vp"><div id="flow"></div><div class="tapL" id="tapL"></div><div class="tapR" id="tapR"></div></div>
+<button id="mk" aria-label="Bokmärke · Закладка" aria-pressed="false"><i></i></button><div id="toast" role="status"></div>
 <div id="foot"><span id="f-ch"></span><span id="prog"><i id="f-bar"></i></span><span id="f-pg"></span></div>
 </div>
 <script>
@@ -158,17 +161,20 @@ let log=L("bok-log")||{};
 let cur=null,ch=0,pg=0,pages=1,W=0;
 function applySet(){document.body.classList.toggle("night",set.night);S("bok-set",set)}
 applySet();
-// Bookmark text for a book, in the book's own language
-function mark(b){const p=pos[b.id];if(!p||(!p.ch&&!p.f))return "";const ru=b.lang==="RU",c=Math.min(p.ch,b.chapters.length-1);return `${ru?"Закладка: глава":"Bokmärke: kapitel"} ${c+1}${p.p?`, ${ru?"страница":"sida"} ${p.p} ${ru?"из":"av"} ${p.n}`:""}`}
+// marks: the bookmark she places herself, one per book. pos: the page the reader remembers on its own.
+let marks=L("bok-mark")||{};
+const where=(b,p)=>{const ru=b.lang==="RU";return `${ru?"глава":"kapitel"} ${Math.min(p.ch,b.chapters.length-1)+1}${p.p?`, ${ru?"страница":"sida"} ${p.p}`:""}`};
+const started=b=>{const p=pos[b.id];return p&&(p.ch||p.f)?p:null};
 function shelf(){$("#reader").style.display="none";$("#shelf").style.display="block";
 const last=L("bok-last");const lb=BOOKS.find(b=>b.id===last);
 let h=`<h1>Min bokhylla</h1><p class="sub">Tryck på en bok för att läsa · Нажми на книгу</p>`;
-if(lb){const p=pos[lb.id]||{ch:0};const ru=lb.lang==="RU";h+=`<button class="cont go" data-open="${lb.id}">${ru?"Читать дальше":"Fortsätt läsa"}: <b>${esc(lb.title)}</b><small>${esc(lb.chapters[Math.min(p.ch,lb.chapters.length-1)].title)}${mark(lb)?" · "+mark(lb):""}</small></button>`}
-h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.id}" style="background:${b.spine};color:${b.spineText};height:${150+(i%3)*14}px">${mark(b)?`<i class="rib"></i>`:""}${esc(b.title.split(" ").slice(0,3).join(" "))}</button>`).join("")+`</div><div class="plank"></div>`;
-h+=BOOKS.map(b=>{const p=pos[b.id];const done=Object.keys(log[b.id]||{}).length;return `<button class="cont" data-open="${b.id}">${esc(b.title)}<small>${esc(b.author)} · ${b.lang==="SV"?"svenska":"русский"} · ${b.chapters.length} kap.${done?` · läst ${done}`:""}</small>${mark(b)?`<small class="bm">${mark(b)}</small>`:""}</button>`}).join("");
+if(lb){const p=pos[lb.id]||{ch:0};const ru=lb.lang==="RU";h+=`<button class="cont go" data-open="${lb.id}">${ru?"Читать дальше":"Fortsätt läsa"}: <b>${esc(lb.title)}</b><small>${esc(lb.chapters[Math.min(p.ch,lb.chapters.length-1)].title)} · ${where(lb,p)}</small></button>`}
+h+=BOOKS.filter(b=>marks[b.id]).map(b=>`<button class="cont bmk" data-open="${b.id}" data-mark="1"><i class="rib"></i>${b.lang==="RU"?"Моя закладка":"Mitt bokmärke"}: <b>${esc(b.title)}</b><small>${where(b,marks[b.id])}</small></button>`).join("");
+h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.id}" style="background:${b.spine};color:${b.spineText};height:${150+(i%3)*14}px">${marks[b.id]?`<i class="rib"></i>`:""}${esc(b.title.split(" ").slice(0,3).join(" "))}</button>`).join("")+`</div><div class="plank"></div>`;
+h+=BOOKS.map(b=>{const p=pos[b.id];const done=Object.keys(log[b.id]||{}).length;return `<button class="cont" data-open="${b.id}">${esc(b.title)}<small>${esc(b.author)} · ${b.lang==="SV"?"svenska":"русский"} · ${b.chapters.length} kap.${done?` · läst ${done}`:""}</small></button>`}).join("");
 h+=`<p class="muted" style="margin-top:28px"><span id="par" style="cursor:pointer">För föräldrar</span></p><div id="parbox"></div>`;
 $("#shelf").innerHTML=h}
-function open(id){cur=BOOKS.find(b=>b.id===id);S("bok-last",id);const p=pos[id]||{ch:0,f:0};ch=Math.min(p.ch,cur.chapters.length-1);
+function open(id,atMark){cur=BOOKS.find(b=>b.id===id);S("bok-last",id);const p=(atMark&&marks[id])||pos[id]||{ch:0,f:0};ch=Math.min(p.ch,cur.chapters.length-1);
 $("#shelf").style.display="none";$("#reader").style.display="flex";$("#b-title").textContent=cur.title;document.documentElement.lang=cur.lang==="SV"?"sv":"ru";
 render(p.f||0);wake()}
 function render(frac){const c=cur.chapters[ch];let first=true;
@@ -182,7 +188,11 @@ function count(){const fl=$("#flow");const r=document.createRange();r.selectNode
 function recount(){const n=count();if(n!==pages){pages=n;pg=Math.min(pg,pages-1);show(false)}}
 function show(anim=true){$("#vp").scrollTo({left:pg*(W+44),behavior:anim?"smooth":"auto"});
 $("#f-ch").textContent=`${T("Kap.","Гл.")} ${ch+1}/${cur.chapters.length}`;$("#f-pg").textContent=`${pg+1} / ${pages}`;$("#f-bar").style.width=((pg+1)/pages*100)+"%";
-pos[cur.id]={ch,f:pages>1?pg/(pages-1):0,p:pg+1,n:pages};S("bok-pos",pos)}
+pos[cur.id]={ch,f:pages>1?pg/(pages-1):0,p:pg+1,n:pages};S("bok-pos",pos);showMark()}
+const onMark=()=>{const m=marks[cur.id];return !!m&&m.ch===ch&&Math.round(m.f*(pages-1))===pg};
+function showMark(){const b=$("#mk"),on=onMark();b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.style.top=$("#bar").offsetHeight+"px"}
+let tt;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1600)}
+function toggleMark(){if($(".over"))return;if(onMark()){delete marks[cur.id];toast(T("Bokmärket är borttaget","Закладка убрана"))}else{marks[cur.id]={ch,f:pages>1?pg/(pages-1):0,p:pg+1};toast(T("Bokmärke här","Закладка здесь"))}S("bok-mark",marks);showMark()}
 function next(){if($(".over"))return;if(pg>=pages-1)pages=count();if(pg<pages-1){pg++;show()}else endCh()}
 function prev(){if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
 function endCh(){const qs=(cur.qs||[])[ch];const done=(log[cur.id]||{})[ch];
@@ -196,17 +206,17 @@ d.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||d.dataset
 b.classList.add(ok?"ok":"no");if(!ok)d.querySelector(`.opt[data-k="${q.a}"]`).classList.add("ok");ans.push(ok);
 d.querySelector("#qn").innerHTML=`<button id="qgo" style="margin-top:8px">${i+1<qs.length?T("Nästa fråga","Следующий вопрос"):T("Fortsätt läsa","Читать дальше")} ›</button>`;
 d.querySelector("#qgo").onclick=()=>{d.remove();if(i+1<qs.length)quiz(qs,i+1,ans);else{log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10),r:ans.filter(Boolean).length,n:ans.length};S("bok-log",log);goNext()}}})}
-function toc(){const d=over(`<h3>${T("Innehåll","Оглавление")}</h3>`+cur.chapters.map((c,i)=>`<button class="toc${i===ch?" cur":""}" data-c="${i}">${i+1}. ${esc(c.title)}</button>`).join("")+`<button id="o-close" style="margin-top:8px">${T("Stäng","Закрыть")}</button>`);
-d.addEventListener("click",e=>{const b=e.target.closest(".toc");if(b){d.remove();ch=+b.dataset.c;render(0)}})}
+function toc(){const d=over(`<h3>${T("Innehåll","Оглавление")}</h3>`+(marks[cur.id]?`<button class="toc" data-gomark="1" style="border:2px solid #d8433b">${T("Till mitt bokmärke","К моей закладке")}: ${where(cur,marks[cur.id])}</button>`:"")+cur.chapters.map((c,i)=>`<button class="toc${i===ch?" cur":""}" data-c="${i}">${i+1}. ${esc(c.title)}</button>`).join("")+`<button id="o-close" style="margin-top:8px">${T("Stäng","Закрыть")}</button>`);
+d.addEventListener("click",e=>{const b=e.target.closest(".toc");if(b&&b.dataset.gomark){d.remove();const m=marks[cur.id];ch=m.ch;render(m.f);return}if(b){d.remove();ch=+b.dataset.c;render(0)}})}
 function parents(){const box=$("#parbox");if(box.innerHTML){box.innerHTML="";return}
 box.innerHTML=`<input id="pc" inputmode="numeric" placeholder="Kod" style="font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--btn);color:var(--ink);width:110px"> <button id="pok">OK</button><div id="pres"></div>`;
 $("#pok").onclick=()=>{if($("#pc").value.trim()!=="2026"){$("#pc").value="";$("#pc").placeholder="Fel kod";return}
 $("#pres").innerHTML=BOOKS.map(b=>{const l=log[b.id]||{};const ks=Object.keys(l).sort((a,c)=>a-c);return `<p><b>${esc(b.title)}</b><br>`+(ks.length?ks.map(k=>`Kap. ${+k+1}: ${l[k].d} · rätt ${l[k].r}/${l[k].n}`).join("<br>"):`<span class="muted">Inget läst ännu</span>`)+`</p>`}).join("")+backupHtml()}}
 let wl=null;async function wake(){try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cur&&$("#reader").style.display!=="none")wake()});
-document.addEventListener("click",e=>{const k=e.target.closest("[data-bk]");if(k)return backupClick(k,"bok-",[]);const o=e.target.closest("[data-open]");if(o)return open(o.dataset.open);if(e.target.id==="par")return parents()});
+document.addEventListener("click",e=>{const k=e.target.closest("[data-bk]");if(k)return backupClick(k,"bok-",[]);const o=e.target.closest("[data-open]");if(o)return open(o.dataset.open,o.dataset.mark);if(e.target.id==="par")return parents()});
 $("#tapR").onclick=next;$("#tapL").onclick=prev;
-$("#b-home").onclick=shelf;$("#b-toc").onclick=toc;
+$("#mk").onclick=toggleMark;$("#b-home").onclick=shelf;$("#b-toc").onclick=toc;
 $("#b-minus").onclick=()=>{const f=pos[cur.id].f;set.fs=Math.max(16,set.fs-2);applySet();layout(f)};
 $("#b-plus").onclick=()=>{const f=pos[cur.id].f;set.fs=Math.min(32,set.fs+2);applySet();layout(f)};
 $("#b-night").onclick=()=>{set.night=!set.night;applySet()};
