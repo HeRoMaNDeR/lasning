@@ -41,6 +41,8 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 #flow .chn{text-align:center;color:var(--soft);font-size:.8em;letter-spacing:.15em;text-transform:uppercase;margin-top:2em}
 #foot{display:flex;justify-content:space-between;align-items:center;padding:6px 18px;padding-bottom:max(8px,env(safe-area-inset-bottom));font-size:13px;color:var(--soft)}
 #prog{flex:1;height:3px;background:var(--line);margin:0 12px;border-radius:2px;overflow:hidden}#prog i{display:block;height:100%;background:var(--soft)}
+.gl{border-bottom:1.5px dotted var(--soft);cursor:help}.gl sup{color:#c0392b;font-size:.7em;line-height:0;margin-left:1px}body.night .gl sup{color:#f0857c}
+#note{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--paper);padding:0 26px max(18px,env(safe-area-inset-bottom));font-family:"Iowan Old Style","Palatino","Georgia",serif;font-size:19px;line-height:1.45;display:none;box-shadow:0 -14px 18px var(--paper)}#note.on{display:block}#note::before{content:"";display:block;width:34%;border-top:1.5px solid var(--ink);margin-bottom:10px}#note b{font-weight:600}#note span{display:block;color:var(--soft);font-size:.92em}
 .tapL,.tapR{position:fixed;top:60px;bottom:40px;width:30%;z-index:2}.tapL{left:0}.tapR{right:0}
 .over{position:absolute;left:0;right:0;bottom:0;top:var(--bt,52px);background:var(--paper);z-index:5;overflow:auto;padding:24px 22px}
 .over h3{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-weight:500;font-size:22px;margin:0 0 14px}
@@ -51,7 +53,7 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .muted{color:var(--soft);font-size:14px}
 </style><script>
 // Refresh by itself when a newer version is online. Progress is saved on the device, so nothing is lost.
-{const VER="1798491277";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
+{const VER="1798492070";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
 chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}
 </script>
 </head><body>
@@ -59,7 +61,7 @@ chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk(
 <div id="reader">
 <div id="bar"><button id="b-home" aria-label="Bokhyllan">‹ Hyllan</button><span class="t" id="b-title"></span><button id="b-toc" aria-label="Innehåll">☰</button><button id="b-minus" aria-label="Mindre text">A−</button><button id="b-plus" aria-label="Större text">A+</button><button id="b-night" aria-label="Nattläge">☾</button></div>
 <div id="vp"><div id="flow"></div><div class="tapL" id="tapL"></div><div class="tapR" id="tapR"></div></div>
-<button id="mk" aria-label="Bokmärke · Закладка" aria-pressed="false"><i></i></button><div id="toast" role="status"></div>
+<button id="mk" aria-label="Bokmärke · Закладка" aria-pressed="false"><i></i></button><div id="toast" role="status"></div><div id="note" role="note"></div>
 <div id="foot"><span id="f-ch"></span><span id="prog"><i id="f-bar"></i></span><span id="f-pg"></span></div>
 </div>
 <script>
@@ -71,7 +73,7 @@ t.value=prefix+btoa(unescape(encodeURIComponent(JSON.stringify(o))));t.select();
 try{const s=t.value.replace(/\s/g,"");if(!s.startsWith(prefix))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(prefix.length)))));const ks=Object.keys(o).filter(k=>k.startsWith(prefix)&&!skip.includes(k)&&typeof o[k]==="string");if(!ks.length)throw 0;ks.forEach(k=>JSON.parse(o[k].match(/^[\[{"\d]/)?(/^\d{4}-/.test(o[k])?"0":o[k]):"0"));ks.forEach(k=>localStorage.setItem(k,o[k]));window.noSave=true;location.reload()}catch(e){m.textContent="Код не подходит. Проверь, что он вставлен целиком."}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
-<script src="more.js?v=1798491277"></script>
+<script src="more.js?v=1798492070"></script>
 <script>
 const BOOKS=window.MORE.books;
 const T=(sv,ru)=>cur&&cur.lang==="RU"?ru:sv;
@@ -109,11 +111,17 @@ loading=false;if(el)el.textContent=old}
 cur=bk;S("bok-last",id);const p=(atMark&&marks[id])||pos[id]||{ch:0,f:0};ch=Math.min(p.ch,cur.chapters.length-1);
 $("#shelf").style.display="none";$("#reader").style.display="flex";$("#b-title").textContent=cur.title;document.documentElement.lang=cur.lang==="SV"?"sv":"ru";
 render(p.f||0);wake()}
-function render(frac){const c=cur.chapters[ch];let first=true;
+// Old words get a footnote: a star at the first place in each chapter, a dotted line at the rest
+let seenG=new Set();
+function glossed(h){const g=(window.MORE.gloss||{})[cur.lang];if(!g)return h;return h.replace(/&[#\w]+;|[\p{L}]+(?:-[\p{L}]+)*/gu,t=>{const k=t.toLowerCase();if(t[0]==="&"||!Object.prototype.hasOwnProperty.call(g[1],k))return t;const i=g[1][k],f=!seenG.has(i);seenG.add(i);return `<span class="gl" data-g="${i}">${t}${f?"<sup>*</sup>":""}</span>`})}
+function hideNote(){$("#note").classList.remove("on")}
+function noteAt(e){const el=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.closest&&x.closest(".gl"));if(!el){if($("#note").classList.contains("on")){hideNote();return true}return false}
+const n=window.MORE.gloss[cur.lang][0][+el.closest(".gl").dataset.g];$("#note").innerHTML=`* <b>${esc(n[0])}</b> – ${esc(n[1])}${n[2]?`<span>${esc(n[2])}</span>`:""}`;$("#note").classList.add("on");return true}
+function render(frac){const c=cur.chapters[ch];let first=true;seenG=new Set();hideNote();
 $("#flow").innerHTML=`<div class="chn">${T("Kapitel","Глава")} ${ch+1}</div><h2 style="break-before:auto">${esc(c.title)}</h2>`+c.paras.map(p=>{if(p==="***"){first=true;return `<p class="orn">✦ ✦ ✦</p>`}
 if(p.startsWith("## ")){first=true;return `<h3>${esc(p.slice(3))}</h3>`}
 if(p.startsWith("~~ "))return `<p class="date">${esc(p.slice(3))}</p>`;
-if(p.startsWith("|| "))return `<p class="vers">${esc(p.slice(3))}</p>`;const cl=first&&/^[\p{L}]/u.test(p)?' class="first"':"";first=false;return `<p${cl}>${esc(p)}</p>`}).join("");
+if(p.startsWith("|| "))return `<p class="vers">${esc(p.slice(3))}</p>`;const cl=first&&/^[\p{L}]/u.test(p)?' class="first"':"";first=false;return `<p${cl}>${glossed(esc(p))}</p>`}).join("");
 layout(frac)}
 function layout(frac){const vp=$("#vp"),fl=$("#flow");W=Math.floor(Math.min(640,document.documentElement.clientWidth-44));vp.style.width=W+"px";fl.style.fontSize=set.fs+"px";fl.style.columnWidth=W+"px";fl.style.width=W+"px";
 vp.scrollLeft=0;
@@ -128,8 +136,8 @@ const onMark=()=>{const m=marks[cur.id];return !!m&&m.ch===ch&&Math.round(m.f*(p
 function showMark(){const b=$("#mk"),on=onMark();b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.style.top=$("#bar").offsetHeight+"px"}
 let tt;function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1600)}
 function toggleMark(){if($(".over"))return;if(onMark()){delete marks[cur.id];toast(T("Bokmärket är borttaget","Закладка убрана"))}else{marks[cur.id]={ch,f:pages>1?pg/(pages-1):0,p:pg+1};toast(T("Bokmärke här","Закладка здесь"))}S("bok-mark",marks);showMark()}
-function next(){if($(".over"))return;if(pg>=pages-1)pages=count();if(pg<pages-1){pg++;show()}else endCh()}
-function prev(){if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
+function next(){hideNote();if($(".over"))return;if(pg>=pages-1)pages=count();if(pg<pages-1){pg++;show()}else endCh()}
+function prev(){hideNote();if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
 function endCh(){const qs=(cur.qs||[])[ch];const done=(log[cur.id]||{})[ch];
 if(qs&&qs.length&&!done)return quiz(qs,0,[]);if(!done){log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10)};S("bok-log",log)}goNext()}
 function goNext(){if(ch<cur.chapters.length-1){ch++;render(0)}else over(`<h3>${cur.done?T("Slut","Конец"):T("Slut på boken för nu","Пока это всё")}</h3><p>${cur.done?T("Du har läst hela boken!","Ты прочитала всю книгу!"):T("Fler kapitel kommer snart.","Скоро будут новые главы.")}</p><button id="o-close">${T("Till hyllan","К полке")}</button>`,()=>shelf())}
@@ -141,7 +149,7 @@ d.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||d.dataset
 b.classList.add(ok?"ok":"no");if(!ok)d.querySelector(`.opt[data-k="${q.a}"]`).classList.add("ok");ans.push(ok);
 d.querySelector("#qn").innerHTML=`<button id="qgo" style="margin-top:8px">${i+1<qs.length?T("Nästa fråga","Следующий вопрос"):T("Fortsätt läsa","Читать дальше")} ›</button>`;
 d.querySelector("#qgo").onclick=()=>{d.remove();if(i+1<qs.length)quiz(qs,i+1,ans);else{log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10),r:ans.filter(Boolean).length,n:ans.length};S("bok-log",log);goNext()}}})}
-function toc(){const d=over(`<h3>${T("Innehåll","Оглавление")}</h3>`+(marks[cur.id]?`<button class="toc" data-gomark="1" style="border:2px solid #d8433b">${T("Till mitt bokmärke","К моей закладке")}: ${where(cur,marks[cur.id])}</button>`:"")+cur.chapters.map((c,i)=>`<button class="toc${i===ch?" cur":""}" data-c="${i}">${i+1}. ${esc(c.title)}</button>`).join("")+`<button id="o-close" style="margin-top:8px">${T("Stäng","Закрыть")}</button>`);
+function toc(){hideNote();const d=over(`<h3>${T("Innehåll","Оглавление")}</h3>`+(marks[cur.id]?`<button class="toc" data-gomark="1" style="border:2px solid #d8433b">${T("Till mitt bokmärke","К моей закладке")}: ${where(cur,marks[cur.id])}</button>`:"")+cur.chapters.map((c,i)=>`<button class="toc${i===ch?" cur":""}" data-c="${i}">${i+1}. ${esc(c.title)}</button>`).join("")+`<button id="o-close" style="margin-top:8px">${T("Stäng","Закрыть")}</button>`);
 d.addEventListener("click",e=>{const b=e.target.closest(".toc");if(b&&b.dataset.gomark){d.remove();const m=marks[cur.id];ch=m.ch;render(m.f);return}if(b){d.remove();ch=+b.dataset.c;render(0)}})}
 function parents(){const box=$("#parbox");if(box.innerHTML){box.innerHTML="";return}
 box.innerHTML=`<input id="pc" inputmode="numeric" placeholder="Kod" style="font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--btn);color:var(--ink);width:110px"> <button id="pok">OK</button><div id="pres"></div>`;
@@ -150,8 +158,8 @@ $("#pres").innerHTML=BOOKS.map(b=>{const l=log[b.id]||{};const ks=Object.keys(l)
 let wl=null;async function wake(){try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cur&&$("#reader").style.display!=="none")wake()});
 document.addEventListener("click",e=>{const k=e.target.closest("[data-bk]");if(k)return backupClick(k,"bok-",[]);const o=e.target.closest("[data-open]");if(o)return open(o.dataset.open,o.dataset.mark);if(e.target.id==="par")return parents()});
-$("#tapR").onclick=next;$("#tapL").onclick=prev;
-$("#mk").onclick=toggleMark;$("#b-home").onclick=shelf;$("#b-toc").onclick=toc;
+$("#tapR").onclick=e=>{if(!noteAt(e))next()};$("#tapL").onclick=e=>{if(!noteAt(e))prev()};$("#flow").addEventListener("click",noteAt);$("#note").onclick=hideNote;
+$("#mk").onclick=toggleMark;$("#b-home").onclick=()=>{hideNote();shelf()};$("#b-toc").onclick=toc;
 $("#b-minus").onclick=()=>{const f=pos[cur.id].f;set.fs=Math.max(16,set.fs-2);applySet();layout(f)};
 $("#b-plus").onclick=()=>{const f=pos[cur.id].f;set.fs=Math.min(32,set.fs+2);applySet();layout(f)};
 $("#b-night").onclick=()=>{set.night=!set.night;applySet()};
