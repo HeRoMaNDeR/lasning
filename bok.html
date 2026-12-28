@@ -24,6 +24,10 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .cont.go{border:2px solid var(--soft)}.cont.bmk{position:relative;border:2px solid #d8433b;padding-right:46px}.bmk .rib{top:-2px;right:16px;width:16px;height:34px}
 #mk{position:absolute;right:0;width:52px;height:58px;padding:0;border:0;background:none;z-index:3}#mk i{position:absolute;top:0;right:4px;width:15px;height:26px;background:var(--line);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);transition:height .2s}#mk.on i{height:48px;background:#d8433b}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:64px;background:#3a2412;color:#fff;padding:10px 18px;border-radius:20px;font-size:16px;z-index:6;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}#toast.on{opacity:1}
+.seal,.ok{font-style:normal;font-family:system-ui,sans-serif;font-weight:700;display:grid;place-items:center;border-radius:50%;background:#e3a92b;color:#3a2412}
+.seal{position:absolute;top:-11px;left:5px;width:26px;height:26px;font-size:15px;writing-mode:horizontal-tb;border:2px solid #fff3cf}
+.cont.fin{position:relative;border:2px solid #e3a92b;padding-right:58px}.ok{position:absolute;right:14px;top:50%;margin-top:-16px;width:32px;height:32px;font-size:18px}.cont.fin .fd{color:#8a5f00;font-weight:600}body.night .cont.fin .fd{color:#f0c559}
+.finh{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-weight:500;font-size:21px;margin:26px 0 12px}.pb{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.pb i{display:block;height:100%;background:#e3a92b}
 .cont{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 12px;font-size:17px}
 .cont small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
 #reader{display:none;height:100%;flex-direction:column;position:relative}
@@ -53,7 +57,7 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .muted{color:var(--soft);font-size:14px}
 </style><script>
 // Refresh by itself when a newer version is online. Progress is saved on the device, so nothing is lost.
-{const VER="1798492824";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
+{const VER="1798493329";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
 chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}
 </script>
 </head><body>
@@ -73,7 +77,7 @@ t.value=prefix+btoa(unescape(encodeURIComponent(JSON.stringify(o))));t.select();
 try{const s=t.value.replace(/\s/g,"");if(!s.startsWith(prefix))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(prefix.length)))));const ks=Object.keys(o).filter(k=>k.startsWith(prefix)&&!skip.includes(k)&&typeof o[k]==="string");if(!ks.length)throw 0;ks.forEach(k=>JSON.parse(o[k].match(/^[\[{"\d]/)?(/^\d{4}-/.test(o[k])?"0":o[k]):"0"));ks.forEach(k=>localStorage.setItem(k,o[k]));window.noSave=true;location.reload()}catch(e){m.textContent="Код не подходит. Проверь, что он вставлен целиком."}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
-<script src="more.js?v=1798492824"></script>
+<script src="more.js?v=1798493329"></script>
 <script>
 const BOOKS=window.MORE.books;
 const T=(sv,ru)=>cur&&cur.lang==="RU"?ru:sv;
@@ -94,13 +98,19 @@ applySet();
 let marks=L("bok-mark")||{};
 const where=(b,p)=>{const ru=b.lang==="RU";return `${ru?"глава":"kapitel"} ${Math.min(p.ch,b.chapters.length-1)+1}${p.p?`, ${ru?"страница":"sida"} ${p.p}`:""}`};
 const started=b=>{const p=pos[b.id];return p&&(p.ch||p.f)?p:null};
+// A book counts as read when every chapter has been read to its end
+const readN=b=>Object.keys(log[b.id]||{}).filter(k=>+k<b.chapters.length).length;
+const isRead=b=>!!b.done&&readN(b)>=b.chapters.length;
+function row(b){const n=readN(b),ru=b.lang==="RU",f=isRead(b),d=f&&(log[b.id][b.chapters.length-1]||{}).d;
+return `<button class="cont${f?" fin":""}" data-open="${b.id}">${f?`<i class="ok">✓</i>`:""}${esc(b.title)}<small>${esc(b.author)} · ${ru?"русский":"svenska"} · ${b.chapters.length} ${ru?"гл.":"kap."}</small>${f?`<small class="fd">${ru?"Прочитана":"Läst"}${d?" · "+d.split("-").reverse().join("."):""}</small>`:n?`<small>${ru?"Прочитано глав":"Lästa kapitel"}: ${n} ${ru?"из":"av"} ${b.chapters.length}</small><span class="pb"><i style="width:${n/b.chapters.length*100}%"></i></span>`:""}</button>`}
 function shelf(){$("#reader").style.display="none";$("#shelf").style.display="block";
 const last=L("bok-last");const lb=BOOKS.find(b=>b.id===last);
 let h=`<h1>Min bokhylla</h1><p class="sub">Tryck på en bok för att läsa · Нажми на книгу</p>`;
-if(lb){const p=pos[lb.id]||{ch:0};const ru=lb.lang==="RU";h+=`<button class="cont go" data-open="${lb.id}">${ru?"Читать дальше":"Fortsätt läsa"}: <b>${esc(lb.title)}</b><small>${(t=>t?esc(t)+" · ":"")(lb.chapters[Math.min(p.ch,lb.chapters.length-1)].title)}${where(lb,p)}</small></button>`}
+if(lb&&!isRead(lb)){const p=pos[lb.id]||{ch:0};const ru=lb.lang==="RU";h+=`<button class="cont go" data-open="${lb.id}">${ru?"Читать дальше":"Fortsätt läsa"}: <b>${esc(lb.title)}</b><small>${(t=>t?esc(t)+" · ":"")(lb.chapters[Math.min(p.ch,lb.chapters.length-1)].title)}${where(lb,p)}</small></button>`}
 h+=BOOKS.filter(b=>marks[b.id]).map(b=>`<button class="cont bmk" data-open="${b.id}" data-mark="1"><i class="rib"></i>${b.lang==="RU"?"Моя закладка":"Mitt bokmärke"}: <b>${esc(b.title)}</b><small>${where(b,marks[b.id])}</small></button>`).join("");
-h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.id}" style="background:${b.spine};color:${b.spineText};height:${150+(i%3)*14}px">${marks[b.id]?`<i class="rib"></i>`:""}${esc(b.title.split(",")[0].split(" ").slice(0,3).join(" "))}</button>`).join("")+`</div><div class="plank"></div>`;
-h+=BOOKS.map(b=>{const p=pos[b.id];const done=Object.keys(log[b.id]||{}).length;return `<button class="cont" data-open="${b.id}">${esc(b.title)}<small>${esc(b.author)} · ${b.lang==="SV"?"svenska":"русский"} · ${b.chapters.length} kap.${done?` · läst ${done}`:""}</small></button>`}).join("");
+h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.id}" style="background:${b.spine};color:${b.spineText};height:${150+(i%3)*14}px">${marks[b.id]?`<i class="rib"></i>`:""}${isRead(b)?`<i class="seal">✓</i>`:""}${esc(b.title.split(",")[0].split(" ").slice(0,3).join(" "))}</button>`).join("")+`</div><div class="plank"></div>`;
+const fin=BOOKS.filter(isRead);h+=BOOKS.filter(b=>!isRead(b)).map(row).join("");
+if(fin.length)h+=`<h2 class="finh">Lästa böcker · Прочитанные: ${fin.length}</h2>`+fin.map(row).join("");
 h+=`<p class="muted" style="margin-top:28px"><span id="par" style="cursor:pointer">För föräldrar</span></p><div id="parbox"></div>`;
 $("#shelf").innerHTML=h}
 let loading=false;
@@ -140,7 +150,7 @@ function next(){hideNote();if($(".over"))return;if(pg>=pages-1)pages=count();if(
 function prev(){hideNote();if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
 function endCh(){const qs=(cur.qs||[])[ch];const done=(log[cur.id]||{})[ch];
 if(qs&&qs.length&&!done)return quiz(qs,0,[]);if(!done){log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10)};S("bok-log",log)}goNext()}
-function goNext(){if(ch<cur.chapters.length-1){ch++;render(0)}else over(`<h3>${cur.done?T("Slut","Конец"):T("Slut på boken för nu","Пока это всё")}</h3><p>${cur.done?T("Du har läst hela boken!","Ты прочитала всю книгу!"):T("Fler kapitel kommer snart.","Скоро будут новые главы.")}</p><button id="o-close">${T("Till hyllan","К полке")}</button>`,()=>shelf())}
+function goNext(){if(ch<cur.chapters.length-1){ch++;render(0)}else{pos[cur.id]={ch:0,f:0};S("bok-pos",pos);over(`<h3>${cur.done?T("Slut","Конец"):T("Slut på boken för nu","Пока это всё")}</h3><p>${cur.done?T("Du har läst hela boken!","Ты прочитала всю книгу!"):T("Fler kapitel kommer snart.","Скоро будут новые главы.")}</p><button id="o-close">${T("Till hyllan","К полке")}</button>`,()=>shelf())}}
 function over(html,onClose){const d=document.createElement("div");d.className="over";d.innerHTML=html;d.style.setProperty("--bt",$("#bar").offsetHeight+"px");$("#reader").appendChild(d);
 d.addEventListener("click",e=>{if(e.target.id==="o-close"){d.remove();onClose&&onClose()}});return d}
 function quiz(qs,i,ans){const q=qs[i];const ord=q.o.map((_,k)=>k).sort(()=>Math.random()-.5);
