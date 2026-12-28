@@ -48,7 +48,12 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .toc{display:block;width:100%;text-align:left;margin:0 0 8px;font-size:17px}
 .toc.cur{border-color:var(--soft)}
 .muted{color:var(--soft);font-size:14px}
-</style></head><body>
+</style><script>
+// Refresh by itself when a newer version is online. Progress is saved on the device, so nothing is lost.
+{const VER="1798471411";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
+chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}
+</script>
+</head><body>
 <div id="shelf"></div>
 <div id="reader">
 <div id="bar"><button id="b-home" aria-label="Bokhyllan">‹ Hyllan</button><span class="t" id="b-title"></span><button id="b-toc" aria-label="Innehåll">☰</button><button id="b-minus" aria-label="Mindre text">A−</button><button id="b-plus" aria-label="Större text">A+</button><button id="b-night" aria-label="Nattläge">☾</button></div>
@@ -65,7 +70,7 @@ t.value=prefix+btoa(unescape(encodeURIComponent(JSON.stringify(o))));t.select();
 try{const s=t.value.replace(/\s/g,"");if(!s.startsWith(prefix))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(prefix.length)))));const ks=Object.keys(o).filter(k=>k.startsWith(prefix)&&!skip.includes(k)&&typeof o[k]==="string");if(!ks.length)throw 0;ks.forEach(k=>JSON.parse(o[k].match(/^[\[{"\d]/)?(/^\d{4}-/.test(o[k])?"0":o[k]):"0"));ks.forEach(k=>localStorage.setItem(k,o[k]));window.noSave=true;location.reload()}catch(e){m.textContent="Код не подходит. Проверь, что он вставлен целиком."}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
-<script src="more.js"></script>
+<script src="more.js?v=1798471411"></script>
 <script>
 const BOOKS=[
 {id:"nils",lang:"SV",title:"Nils Holgerssons underbara resa",author:"Selma Lagerlöf · fritt återberättad",spine:"#0C447C",spineText:"#E6F1FB",
