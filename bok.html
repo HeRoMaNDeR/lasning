@@ -30,7 +30,7 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .finh{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-weight:500;font-size:21px;margin:26px 0 12px}.pb{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.pb i{display:block;height:100%;background:#e3a92b}
 .cont{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 12px;font-size:17px}
 .cont small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
-#corner{display:none;height:100%;overflow:auto;-webkit-overflow-scrolling:touch}#corner .in{max-width:760px;margin:0 auto;padding:14px 18px 60px}
+.why{margin:10px 0 2px;padding:10px 14px;border-left:3px solid var(--line);color:var(--ink);line-height:1.45;font-family:"Iowan Old Style","Palatino","Georgia",serif}#corner{display:none;height:100%;overflow:auto;-webkit-overflow-scrolling:touch}#corner .in{max-width:760px;margin:0 auto;padding:14px 18px 60px}
 .ctop{display:flex;align-items:center;gap:12px;margin-bottom:12px}.ctop .t{flex:1;min-width:0;font-family:"Iowan Old Style","Palatino","Georgia",serif;font-size:21px;text-align:center}
 .stick{position:sticky;top:0;z-index:2;background:var(--paper);padding-bottom:10px}.nxt{margin:10px 0 0;color:var(--soft);font-size:15px;text-align:center}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;-webkit-overflow-scrolling:touch}.tabs button{flex:none;min-height:42px;border-radius:21px;padding:8px 16px}.tabs .on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -57,13 +57,13 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .over{position:absolute;left:0;right:0;bottom:0;top:var(--bt,52px);background:var(--paper);z-index:5;overflow:auto;padding:24px 22px}
 .over h3{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-weight:500;font-size:22px;margin:0 0 14px}
 .opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:13px 14px;font-size:17px}
-.opt.ok{background:#d9efc8;border-color:#7fb35a;color:#22420e}.opt.no{background:#f6d2cc;border-color:#d07a6a;color:#5a1a10}
+.opt.right{background:#d9efc8;border-color:#7fb35a;color:#22420e}.opt.wrong{background:#f6d2cc;border-color:#d07a6a;color:#5a1a10}
 .toc{display:block;width:100%;text-align:left;margin:0 0 8px;font-size:17px}
 .toc.cur{border-color:var(--soft)}
 .muted{color:var(--soft);font-size:14px}
 </style><script>
 // Refresh by itself when a newer version is online. Progress is saved on the device, so nothing is lost.
-{const VER="1798493405";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
+{const VER="1798493746";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
 chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}
 </script>
 </head><body>
@@ -84,8 +84,8 @@ t.value=prefix+btoa(unescape(encodeURIComponent(JSON.stringify(o))));t.select();
 try{const s=t.value.replace(/\s/g,"");if(!s.startsWith(prefix))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(prefix.length)))));const ks=Object.keys(o).filter(k=>k.startsWith(prefix)&&!skip.includes(k)&&typeof o[k]==="string");if(!ks.length)throw 0;ks.forEach(k=>JSON.parse(o[k].match(/^[\[{"\d]/)?(/^\d{4}-/.test(o[k])?"0":o[k]):"0"));ks.forEach(k=>localStorage.setItem(k,o[k]));window.noSave=true;location.reload()}catch(e){m.textContent="Код не подходит. Проверь, что он вставлен целиком."}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
-<script src="corner.js?v=1798493405"></script>
-<script src="more.js?v=1798493405"></script>
+<script src="corner.js?v=1798493746"></script>
+<script src="more.js?v=1798493746"></script>
 <script>
 const BOOKS=window.MORE.books;
 const T=(sv,ru)=>cur&&cur.lang==="RU"?ru:sv;
@@ -178,17 +178,18 @@ let tt;function toast(t,ms=1600){const e=$("#toast");e.textContent=t;e.classList
 function toggleMark(){if($(".over"))return;if(onMark()){delete marks[cur.id];toast(T("Bokmärket är borttaget","Закладка убрана"))}else{marks[cur.id]={ch,f:pages>1?pg/(pages-1):0,p:pg+1};toast(T("Bokmärke här","Закладка здесь"))}S("bok-mark",marks);showMark()}
 function next(){hideNote();if($(".over"))return;if(pg>=pages-1)pages=count();if(pg<pages-1){pg++;show()}else endCh()}
 function prev(){hideNote();if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
-function endCh(){const before=chaptersRead();const qs=(cur.qs||[])[ch];const done=(log[cur.id]||{})[ch];
+let QS={};const loadQs=()=>fetch("qs.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(j=>QS=j).catch(()=>{});loadQs();
+function endCh(){if(document.querySelector(".opt"))return;const before=chaptersRead();const qs=(QS[cur.id]||[])[ch];const done=(log[cur.id]||{})[ch];
 if(qs&&qs.length&&!done)return quiz(qs,0,[]);if(!done){log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10)};S("bok-log",log);newThings(before)}goNext()}
 function goNext(){if(ch<cur.chapters.length-1){ch++;render(0)}else{pos[cur.id]={ch:0,f:0};S("bok-pos",pos);over(`<h3>${cur.done?T("Slut","Конец"):T("Slut på boken för nu","Пока это всё")}</h3><p>${cur.done?T("Du har läst hela boken!","Ты прочитала всю книгу!"):T("Fler kapitel kommer snart.","Скоро будут новые главы.")}</p><button id="o-close">${T("Till hyllan","К полке")}</button>`,()=>shelf())}}
 function over(html,onClose){const d=document.createElement("div");d.className="over";d.innerHTML=html;d.style.setProperty("--bt",$("#bar").offsetHeight+"px");$("#reader").appendChild(d);
 d.addEventListener("click",e=>{if(e.target.id==="o-close"){d.remove();onClose&&onClose()}});return d}
-function quiz(qs,i,ans){const q=qs[i];const ord=q.o.map((_,k)=>k).sort(()=>Math.random()-.5);
+function quiz(qs,i,ans){const before=chaptersRead(),q=qs[i];const ord=q.o.map((_,k)=>k).sort(()=>Math.random()-.5);
 const d=over(`<p class="muted">${T("Kapitel","Глава")} ${ch+1} · ${T("fråga","вопрос")} ${i+1} ${T("av","из")} ${qs.length}</p><h3>${esc(q.q)}</h3>`+ord.map(k=>`<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join("")+`<div id="qn"></div>`);
 d.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||d.dataset.done)return;d.dataset.done=1;const k=+b.dataset.k,ok=k===q.a;
-b.classList.add(ok?"ok":"no");if(!ok)d.querySelector(`.opt[data-k="${q.a}"]`).classList.add("ok");ans.push(ok);
-d.querySelector("#qn").innerHTML=`<button id="qgo" style="margin-top:8px">${i+1<qs.length?T("Nästa fråga","Следующий вопрос"):T("Fortsätt läsa","Читать дальше")} ›</button>`;
-d.querySelector("#qgo").onclick=()=>{d.remove();if(i+1<qs.length)quiz(qs,i+1,ans);else{log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10),r:ans.filter(Boolean).length,n:ans.length};S("bok-log",log);goNext()}}})}
+b.classList.add(ok?"right":"wrong");if(!ok)d.querySelector(`.opt[data-k="${q.a}"]`).classList.add("right");ans.push(ok);
+d.querySelector("#qn").innerHTML=(q.w?`<p class="why">${esc(q.w)}</p>`:"")+`<button id="qgo" style="margin-top:8px">${i+1<qs.length?T("Nästa fråga","Следующий вопрос"):T("Fortsätt läsa","Читать дальше")} ›</button>`;
+d.querySelector("#qgo").onclick=()=>{d.remove();if(i+1<qs.length)quiz(qs,i+1,ans);else{log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10),r:ans.filter(Boolean).length,n:ans.length};S("bok-log",log);newThings(before);goNext()}}})}
 function toc(){hideNote();const d=over(`<h3>${T("Innehåll","Оглавление")}</h3>`+(marks[cur.id]?`<button class="toc" data-gomark="1" style="border:2px solid #d8433b">${T("Till mitt bokmärke","К моей закладке")}: ${where(cur,marks[cur.id])}</button>`:"")+cur.chapters.map((c,i)=>`<button class="toc${i===ch?" cur":""}" data-c="${i}">${c.title?`${i+1}. ${esc(c.title)}`:`${T("Kapitel","Глава")} ${i+1}`}</button>`).join("")+`<button id="o-close" style="margin-top:8px">${T("Stäng","Закрыть")}</button>`);
 d.addEventListener("click",e=>{const b=e.target.closest(".toc");if(b&&b.dataset.gomark){d.remove();const m=marks[cur.id];ch=m.ch;render(m.f);return}if(b){d.remove();ch=+b.dataset.c;render(0)}})}
 function parents(){const box=$("#parbox");if(box.innerHTML){box.innerHTML="";return}
