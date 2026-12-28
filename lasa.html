@@ -23,7 +23,7 @@ button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 </style>
 <script>
 // Refresh by itself when a newer version is online. Progress is saved on the device, so nothing is lost.
-{const VER="1798493746";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
+{const VER="1798493863";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
 chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}
 </script>
 </head>
