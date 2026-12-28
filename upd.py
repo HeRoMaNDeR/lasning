@@ -13,5 +13,6 @@ chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk(
 '''%v
         assert s.count('</head>')==1; s=s.replace('</head>',code+'</head>')
     s=re.sub(r'src="more\.js(\?v=\d+)?"',f'src="more.js?v={v}"',s)
+    s=re.sub(r'src="corner\.js(\?v=\d+)?"',f'src="corner.js?v={v}"',s)
     open(f,'w',encoding='utf-8').write(s)
 open('version.txt','w').write(v+'\n');print(v)
