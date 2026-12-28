@@ -37,6 +37,7 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 #flow p.first::first-letter{float:left;font-size:3.1em;line-height:.85;padding:.06em .08em 0 0;color:var(--soft)}
 #flow .orn{text-align:center;color:var(--soft);text-indent:0;letter-spacing:.6em}
 #flow h2{font-weight:500;text-align:center;margin:1.4em 0 .2em;font-size:1.35em;break-before:column}
+#flow h3{font-weight:500;text-align:center;font-size:1.12em;margin:1.3em 0 .5em;break-after:avoid}#flow p.date{text-align:center;text-indent:0;color:var(--soft);font-size:.85em;break-after:avoid}#flow p.vers{white-space:pre-line;text-indent:0;text-align:left;margin:.6em 0 .9em 1.6em;font-style:italic}
 #flow .chn{text-align:center;color:var(--soft);font-size:.8em;letter-spacing:.15em;text-transform:uppercase;margin-top:2em}
 #foot{display:flex;justify-content:space-between;align-items:center;padding:6px 18px;padding-bottom:max(8px,env(safe-area-inset-bottom));font-size:13px;color:var(--soft)}
 #prog{flex:1;height:3px;background:var(--line);margin:0 12px;border-radius:2px;overflow:hidden}#prog i{display:block;height:100%;background:var(--soft)}
@@ -50,7 +51,7 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .muted{color:var(--soft);font-size:14px}
 </style><script>
 // Refresh by itself when a newer version is online. Progress is saved on the device, so nothing is lost.
-{const VER="1798471728";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
+{const VER="1798490805";const chk=()=>fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(!/^\d+$/.test(t)||+t<=+VER)return;try{if(sessionStorage.getItem("upd")===t)return;sessionStorage.setItem("upd",t)}catch(e){return}location.replace(location.pathname+"?v="+t)}).catch(()=>{});
 chk();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()})}
 </script>
 </head><body>
@@ -70,7 +71,7 @@ t.value=prefix+btoa(unescape(encodeURIComponent(JSON.stringify(o))));t.select();
 try{const s=t.value.replace(/\s/g,"");if(!s.startsWith(prefix))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(prefix.length)))));const ks=Object.keys(o).filter(k=>k.startsWith(prefix)&&!skip.includes(k)&&typeof o[k]==="string");if(!ks.length)throw 0;ks.forEach(k=>JSON.parse(o[k].match(/^[\[{"\d]/)?(/^\d{4}-/.test(o[k])?"0":o[k]):"0"));ks.forEach(k=>localStorage.setItem(k,o[k]));window.noSave=true;location.reload()}catch(e){m.textContent="Код не подходит. Проверь, что он вставлен целиком."}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
-<script src="more.js?v=1798471728"></script>
+<script src="more.js?v=1798490805"></script>
 <script>
 const BOOKS=[
 {id:"nils",lang:"SV",title:"Nils Holgerssons underbara resa",author:"Selma Lagerlöf · fritt återberättad",spine:"#0C447C",spineText:"#E6F1FB",
@@ -163,6 +164,8 @@ const S=(k,v)=>{if(window.noSave)return;try{localStorage.setItem(k,JSON.stringif
 let set=Object.assign({fs:innerWidth>700?24:20,night:false},L("bok-set")||{});
 let pos=L("bok-pos")||{};
 let log=L("bok-log")||{};
+// The short retelling gave way to the full novel; keep it only for someone who is in the middle of it
+{const p=pos.nils,i=BOOKS.findIndex(b=>b.id==="nils");if(i>=0&&!(p&&(p.ch||p.f))&&!(L("bok-mark")||{}).nils)BOOKS.splice(i,1);else if(i>=0)BOOKS[i].title="Nils Holgersson, kort version"}
 let cur=null,ch=0,pg=0,pages=1,W=0;
 function applySet(){document.body.classList.toggle("night",set.night);S("bok-set",set)}
 applySet();
@@ -179,11 +182,19 @@ h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.
 h+=BOOKS.map(b=>{const p=pos[b.id];const done=Object.keys(log[b.id]||{}).length;return `<button class="cont" data-open="${b.id}">${esc(b.title)}<small>${esc(b.author)} · ${b.lang==="SV"?"svenska":"русский"} · ${b.chapters.length} kap.${done?` · läst ${done}`:""}</small></button>`}).join("");
 h+=`<p class="muted" style="margin-top:28px"><span id="par" style="cursor:pointer">För föräldrar</span></p><div id="parbox"></div>`;
 $("#shelf").innerHTML=h}
-function open(id,atMark){cur=BOOKS.find(b=>b.id===id);S("bok-last",id);const p=(atMark&&marks[id])||pos[id]||{ch:0,f:0};ch=Math.min(p.ch,cur.chapters.length-1);
+let loading=false;
+async function open(id,atMark){const bk=BOOKS.find(b=>b.id===id);
+if(bk.src&&!bk.chapters[0].paras){if(loading)return;loading=true;const el=document.querySelector("#shelf .sub"),old=el&&el.textContent;if(el)el.textContent="Boken hämtas … · Загружаю книгу…";
+try{const r=await fetch(bk.src,{cache:"no-cache"});if(!r.ok)throw 0;(await r.json()).forEach((p,i)=>bk.chapters[i].paras=p)}catch(e){if(el)el.textContent="Boken kunde inte hämtas. Är internet på? · Не получилось загрузить книгу, проверь интернет.";loading=false;return}
+loading=false;if(el)el.textContent=old}
+cur=bk;S("bok-last",id);const p=(atMark&&marks[id])||pos[id]||{ch:0,f:0};ch=Math.min(p.ch,cur.chapters.length-1);
 $("#shelf").style.display="none";$("#reader").style.display="flex";$("#b-title").textContent=cur.title;document.documentElement.lang=cur.lang==="SV"?"sv":"ru";
 render(p.f||0);wake()}
 function render(frac){const c=cur.chapters[ch];let first=true;
-$("#flow").innerHTML=`<div class="chn">${T("Kapitel","Глава")} ${ch+1}</div><h2 style="break-before:auto">${esc(c.title)}</h2>`+c.paras.map(p=>{if(p==="***"){first=true;return `<p class="orn">✦ ✦ ✦</p>`}const cl=first?' class="first"':"";first=false;return `<p${cl}>${esc(p)}</p>`}).join("");
+$("#flow").innerHTML=`<div class="chn">${T("Kapitel","Глава")} ${ch+1}</div><h2 style="break-before:auto">${esc(c.title)}</h2>`+c.paras.map(p=>{if(p==="***"){first=true;return `<p class="orn">✦ ✦ ✦</p>`}
+if(p.startsWith("## ")){first=true;return `<h3>${esc(p.slice(3))}</h3>`}
+if(p.startsWith("~~ "))return `<p class="date">${esc(p.slice(3))}</p>`;
+if(p.startsWith("|| "))return `<p class="vers">${esc(p.slice(3))}</p>`;const cl=first&&/^[\p{L}]/u.test(p)?' class="first"':"";first=false;return `<p${cl}>${esc(p)}</p>`}).join("");
 layout(frac)}
 function layout(frac){const vp=$("#vp"),fl=$("#flow");W=Math.floor(Math.min(640,document.documentElement.clientWidth-44));vp.style.width=W+"px";fl.style.fontSize=set.fs+"px";fl.style.columnWidth=W+"px";fl.style.width=W+"px";
 vp.scrollLeft=0;
@@ -201,7 +212,7 @@ function toggleMark(){if($(".over"))return;if(onMark()){delete marks[cur.id];toa
 function next(){if($(".over"))return;if(pg>=pages-1)pages=count();if(pg<pages-1){pg++;show()}else endCh()}
 function prev(){if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
 function endCh(){const qs=(cur.qs||[])[ch];const done=(log[cur.id]||{})[ch];
-if(qs&&qs.length&&!done)return quiz(qs,0,[]);goNext()}
+if(qs&&qs.length&&!done)return quiz(qs,0,[]);if(!done){log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10)};S("bok-log",log)}goNext()}
 function goNext(){if(ch<cur.chapters.length-1){ch++;render(0)}else over(`<h3>${cur.done?T("Slut","Конец"):T("Slut på boken för nu","Пока это всё")}</h3><p>${cur.done?T("Du har läst hela boken!","Ты прочитала всю книгу!"):T("Fler kapitel kommer snart.","Скоро будут новые главы.")}</p><button id="o-close">${T("Till hyllan","К полке")}</button>`,()=>shelf())}
 function over(html,onClose){const d=document.createElement("div");d.className="over";d.innerHTML=html;d.style.setProperty("--bt",$("#bar").offsetHeight+"px");$("#reader").appendChild(d);
 d.addEventListener("click",e=>{if(e.target.id==="o-close"){d.remove();onClose&&onClose()}});return d}
@@ -216,7 +227,7 @@ d.addEventListener("click",e=>{const b=e.target.closest(".toc");if(b&&b.dataset.
 function parents(){const box=$("#parbox");if(box.innerHTML){box.innerHTML="";return}
 box.innerHTML=`<input id="pc" inputmode="numeric" placeholder="Kod" style="font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--btn);color:var(--ink);width:110px"> <button id="pok">OK</button><div id="pres"></div>`;
 $("#pok").onclick=()=>{if($("#pc").value.trim()!=="2026"){$("#pc").value="";$("#pc").placeholder="Fel kod";return}
-$("#pres").innerHTML=BOOKS.map(b=>{const l=log[b.id]||{};const ks=Object.keys(l).sort((a,c)=>a-c);return `<p><b>${esc(b.title)}</b><br>`+(ks.length?ks.map(k=>`Kap. ${+k+1}: ${l[k].d} · rätt ${l[k].r}/${l[k].n}`).join("<br>"):`<span class="muted">Inget läst ännu</span>`)+`</p>`}).join("")+backupHtml()}}
+$("#pres").innerHTML=BOOKS.map(b=>{const l=log[b.id]||{};const ks=Object.keys(l).sort((a,c)=>a-c);return `<p><b>${esc(b.title)}</b><br>`+(ks.length?ks.map(k=>`Kap. ${+k+1}: ${l[k].d}${l[k].n?` · rätt ${l[k].r}/${l[k].n}`:""}`).join("<br>"):`<span class="muted">Inget läst ännu</span>`)+`</p>`}).join("")+backupHtml()}}
 let wl=null;async function wake(){try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cur&&$("#reader").style.display!=="none")wake()});
 document.addEventListener("click",e=>{const k=e.target.closest("[data-bk]");if(k)return backupClick(k,"bok-",[]);const o=e.target.closest("[data-open]");if(o)return open(o.dataset.open,o.dataset.mark);if(e.target.id==="par")return parents()});
