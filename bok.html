@@ -20,6 +20,8 @@ button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--l
 .board{background:var(--wood);border-radius:12px 12px 0 0;padding:18px 14px 0;display:flex;gap:10px;align-items:flex-end;min-height:190px;flex-wrap:wrap}
 .plank{height:12px;background:var(--wood2);border-radius:0 0 8px 8px;margin-bottom:22px}
 .spine{width:62px;border:none;border-radius:4px 4px 0 0;padding:10px 4px;writing-mode:vertical-rl;font-family:"Iowan Old Style","Palatino","Georgia",serif;font-size:16px;display:flex;align-items:center;justify-content:center;text-align:center}
+.spine{position:relative}.rib{position:absolute;top:-10px;right:9px;width:13px;height:24px;background:#d8433b;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
+.cont.go{border:2px solid #d8433b}.cont .bm{color:#b8342d}body.night .cont .bm{color:#f0857c}
 .cont{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 12px;font-size:17px}
 .cont small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
 #reader{display:none;height:100%;flex-direction:column;position:relative}
@@ -156,12 +158,14 @@ let log=L("bok-log")||{};
 let cur=null,ch=0,pg=0,pages=1,W=0;
 function applySet(){document.body.classList.toggle("night",set.night);S("bok-set",set)}
 applySet();
+// Bookmark text for a book, in the book's own language
+function mark(b){const p=pos[b.id];if(!p||(!p.ch&&!p.f))return "";const ru=b.lang==="RU",c=Math.min(p.ch,b.chapters.length-1);return `${ru?"Закладка: глава":"Bokmärke: kapitel"} ${c+1}${p.p?`, ${ru?"страница":"sida"} ${p.p} ${ru?"из":"av"} ${p.n}`:""}`}
 function shelf(){$("#reader").style.display="none";$("#shelf").style.display="block";
 const last=L("bok-last");const lb=BOOKS.find(b=>b.id===last);
 let h=`<h1>Min bokhylla</h1><p class="sub">Tryck på en bok för att läsa · Нажми на книгу</p>`;
-if(lb){const p=pos[lb.id]||{ch:0};h+=`<button class="cont" data-open="${lb.id}">Fortsätt läsa: <b>${esc(lb.title)}</b><small>Kapitel ${p.ch+1} av ${lb.chapters.length} · ${esc(lb.chapters[p.ch].title)}</small></button>`}
-h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.id}" style="background:${b.spine};color:${b.spineText};height:${150+(i%3)*14}px">${esc(b.title.split(" ").slice(0,3).join(" "))}</button>`).join("")+`</div><div class="plank"></div>`;
-h+=BOOKS.map(b=>{const p=pos[b.id];const done=Object.keys(log[b.id]||{}).length;return `<button class="cont" data-open="${b.id}">${esc(b.title)}<small>${esc(b.author)} · ${b.lang==="SV"?"svenska":"русский"} · ${b.chapters.length} kap.${done?` · läst ${done}`:""}</small></button>`}).join("");
+if(lb){const p=pos[lb.id]||{ch:0};const ru=lb.lang==="RU";h+=`<button class="cont go" data-open="${lb.id}">${ru?"Читать дальше":"Fortsätt läsa"}: <b>${esc(lb.title)}</b><small>${esc(lb.chapters[Math.min(p.ch,lb.chapters.length-1)].title)}${mark(lb)?" · "+mark(lb):""}</small></button>`}
+h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.id}" style="background:${b.spine};color:${b.spineText};height:${150+(i%3)*14}px">${mark(b)?`<i class="rib"></i>`:""}${esc(b.title.split(" ").slice(0,3).join(" "))}</button>`).join("")+`</div><div class="plank"></div>`;
+h+=BOOKS.map(b=>{const p=pos[b.id];const done=Object.keys(log[b.id]||{}).length;return `<button class="cont" data-open="${b.id}">${esc(b.title)}<small>${esc(b.author)} · ${b.lang==="SV"?"svenska":"русский"} · ${b.chapters.length} kap.${done?` · läst ${done}`:""}</small>${mark(b)?`<small class="bm">${mark(b)}</small>`:""}</button>`}).join("");
 h+=`<p class="muted" style="margin-top:28px"><span id="par" style="cursor:pointer">För föräldrar</span></p><div id="parbox"></div>`;
 $("#shelf").innerHTML=h}
 function open(id){cur=BOOKS.find(b=>b.id===id);S("bok-last",id);const p=pos[id]||{ch:0,f:0};ch=Math.min(p.ch,cur.chapters.length-1);
@@ -178,7 +182,7 @@ function count(){const fl=$("#flow");const r=document.createRange();r.selectNode
 function recount(){const n=count();if(n!==pages){pages=n;pg=Math.min(pg,pages-1);show(false)}}
 function show(anim=true){$("#vp").scrollTo({left:pg*(W+44),behavior:anim?"smooth":"auto"});
 $("#f-ch").textContent=`${T("Kap.","Гл.")} ${ch+1}/${cur.chapters.length}`;$("#f-pg").textContent=`${pg+1} / ${pages}`;$("#f-bar").style.width=((pg+1)/pages*100)+"%";
-pos[cur.id]={ch,f:pages>1?pg/(pages-1):0};S("bok-pos",pos)}
+pos[cur.id]={ch,f:pages>1?pg/(pages-1):0,p:pg+1,n:pages};S("bok-pos",pos)}
 function next(){if($(".over"))return;if(pg>=pages-1)pages=count();if(pg<pages-1){pg++;show()}else endCh()}
 function prev(){if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
 function endCh(){const qs=(cur.qs||[])[ch];const done=(log[cur.id]||{})[ch];
