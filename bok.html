@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bokhyllan</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bokhyllan">
+<link rel="apple-touch-icon" href="ikon-bok.png"><link rel="icon" href="ikon-bok.png">
+<meta name="claude:search" content="A children's e-book reader styled as a wooden bookshelf. The reader picks a book in Swedish or Russian, turns pages by tapping or swiping, changes text size or night mode, and answers two questions after each chapter.">
+<style>
+:root{--paper:#FBF4E6;--ink:#2e2216;--soft:#8a6a45;--line:#e6d6b8;--wood:#6b4423;--wood2:#4a2e17;--btn:#f3e7cf}
+body.night{--paper:#1f1914;--ink:#d9c9ad;--soft:#9c8564;--line:#3a2f24;--btn:#2b231b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font-family:-apple-system,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:var(--btn);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.serif{font-family:"Iowan Old Style","Palatino","Georgia",serif}
+#shelf{height:100%;overflow:auto;padding:24px 20px 40px;max-width:760px;margin:0 auto}
+#shelf h1{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-weight:500;font-size:30px;margin:6px 0 4px}
+#shelf .sub{color:var(--soft);margin:0 0 22px}
+.board{background:var(--wood);border-radius:12px 12px 0 0;padding:18px 14px 0;display:flex;gap:10px;align-items:flex-end;min-height:190px;flex-wrap:wrap}
+.plank{height:12px;background:var(--wood2);border-radius:0 0 8px 8px;margin-bottom:22px}
+.spine{width:62px;border:none;border-radius:4px 4px 0 0;padding:10px 4px;writing-mode:vertical-rl;font-family:"Iowan Old Style","Palatino","Georgia",serif;font-size:16px;display:flex;align-items:center;justify-content:center;text-align:center}
+.cont{display:block;width:100%;text-align:left;padding:14px 16px;margin:0 0 12px;font-size:17px}
+.cont small{display:block;color:var(--soft);font-size:14px;margin-top:2px}
+#reader{display:none;height:100%;flex-direction:column;position:relative}
+#bar{display:flex;gap:6px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--line)}
+#bar .t{flex:1;min-width:0;font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+#bar button{padding:6px 10px;font-size:15px}
+#vp{flex:1;position:relative;overflow:hidden;margin:0 auto}
+#flow{margin-top:22px;height:calc(100% - 44px);column-gap:44px;font-family:"Iowan Old Style","Palatino","Georgia",serif;line-height:1.6;hyphens:auto;-webkit-hyphens:auto;text-align:justify}
+#flow p{margin:0 0 .6em;text-indent:1.4em}
+#flow p.first{text-indent:0}
+#flow p.first::first-letter{float:left;font-size:3.1em;line-height:.85;padding:.06em .08em 0 0;color:var(--soft)}
+#flow .orn{text-align:center;color:var(--soft);text-indent:0;letter-spacing:.6em}
+#flow h2{font-weight:500;text-align:center;margin:1.4em 0 .2em;font-size:1.35em;break-before:column}
+#flow .chn{text-align:center;color:var(--soft);font-size:.8em;letter-spacing:.15em;text-transform:uppercase;margin-top:2em}
+#foot{display:flex;justify-content:space-between;align-items:center;padding:6px 18px;padding-bottom:max(8px,env(safe-area-inset-bottom));font-size:13px;color:var(--soft)}
+#prog{flex:1;height:3px;background:var(--line);margin:0 12px;border-radius:2px;overflow:hidden}#prog i{display:block;height:100%;background:var(--soft)}
+.tapL,.tapR{position:fixed;top:60px;bottom:40px;width:30%;z-index:2}.tapL{left:0}.tapR{right:0}
+.over{position:absolute;left:0;right:0;bottom:0;top:var(--bt,52px);background:var(--paper);z-index:5;overflow:auto;padding:24px 22px}
+.over h3{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-weight:500;font-size:22px;margin:0 0 14px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:13px 14px;font-size:17px}
+.opt.ok{background:#d9efc8;border-color:#7fb35a;color:#22420e}.opt.no{background:#f6d2cc;border-color:#d07a6a;color:#5a1a10}
+.toc{display:block;width:100%;text-align:left;margin:0 0 8px;font-size:17px}
+.toc.cur{border-color:var(--soft)}
+.muted{color:var(--soft);font-size:14px}
+</style></head><body>
+<div id="shelf"></div>
+<div id="reader">
+<div id="bar"><button id="b-home" aria-label="Bokhyllan">‹ Hyllan</button><span class="t" id="b-title"></span><button id="b-toc" aria-label="Innehåll">☰</button><button id="b-minus" aria-label="Mindre text">A−</button><button id="b-plus" aria-label="Större text">A+</button><button id="b-night" aria-label="Nattläge">☾</button></div>
+<div id="vp"><div id="flow"></div><div class="tapL" id="tapL"></div><div class="tapR" id="tapR"></div></div>
+<div id="foot"><span id="f-ch"></span><span id="prog"><i id="f-bar"></i></span><span id="f-pg"></span></div>
+</div>
+<script>
+// Backup code: everything this reader keeps on the device, as one copyable text
+function backupHtml(){return `<div style="margin-top:16px;padding:14px;border:2px solid var(--line);border-radius:14px"><b>Код сохранения</b><p style="margin:6px 0 10px;font-size:15px">Скопируй и храни у себя. Чтобы вернуть всё назад, вставь код и нажми «Восстановить».</p><textarea id="bk-t" rows="4" autocomplete="off" spellcheck="false" style="width:100%;font:16px monospace;padding:8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="back" data-bk="make">Показать код</button><button class="back" data-bk="load">Восстановить</button></div><p id="bk-m" style="margin:8px 0 0;font-size:15px"></p></div>`}
+function backupClick(b,prefix,skip){const t=document.querySelector("#bk-t"),m=document.querySelector("#bk-m");
+if(b.dataset.bk==="make"){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(prefix)&&!skip.includes(k))o[k]=localStorage.getItem(k)}
+t.value=prefix+btoa(unescape(encodeURIComponent(JSON.stringify(o))));t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>m.textContent="Код скопирован ✓",()=>m.textContent="Выдели код и скопируй его.");return}
+try{const s=t.value.replace(/\s/g,"");if(!s.startsWith(prefix))throw 0;const o=JSON.parse(decodeURIComponent(escape(atob(s.slice(prefix.length)))));const ks=Object.keys(o).filter(k=>k.startsWith(prefix)&&!skip.includes(k)&&typeof o[k]==="string");if(!ks.length)throw 0;ks.forEach(k=>JSON.parse(o[k].match(/^[\[{"\d]/)?(/^\d{4}-/.test(o[k])?"0":o[k]):"0"));ks.forEach(k=>localStorage.setItem(k,o[k]));window.noSave=true;location.reload()}catch(e){m.textContent="Код не подходит. Проверь, что он вставлен целиком."}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+<script src="more.js"></script>
+<script>
+const BOOKS=[
+{id:"nils",lang:"SV",title:"Nils Holgerssons underbara resa",author:"Selma Lagerlöf · fritt återberättad",spine:"#0C447C",spineText:"#E6F1FB",
+chapters:[
+{title:"Pojken som blev liten",paras:[
+"Det var en gång en pojke som hette Nils Holgersson. Han var fjorton år, lång och gänglig, med hår som stod åt alla håll. Han bodde på en gård i Västra Vemmenhög, längst ner i Skåne, där åkrarna är platta och himlen är stor.",
+"Nils var inte någon snäll pojke. Han tyckte mest om att sova, äta och hitta på hyss. I skolan var han lat, och hemma gjorde han så lite han kunde. Värst av allt var hur han behandlade djuren. Han drog katten i svansen, kastade sten på hönsen och retade korna tills de råmade.",
+"En söndag i mars skulle mamma och pappa gå till kyrkan. Nils satt kvar vid bordet i bara skjortan och gäspade. Han var glad. Nu skulle han få vara ensam i flera timmar.",
+"Men pappa hade andra planer. Han tog ner den stora, tunga postillan från hyllan – en bok full av predikningar – och lade den framför Nils. – Du följer inte med till kyrkan, sa pappa. Då får du läsa här hemma i stället. Du läser predikan från början till slut. Jag frågar dig om den när vi kommer hem.",
+"Nils stönade. Sidorna var tjocka, och bokstäverna var små och krångliga. Han läste en mening. Sedan läste han samma mening en gång till. Snart föll hans huvud ner mot bordet, och han somnade.",
+"***",
+"När han vaknade, var det alldeles tyst i stugan. Solen sken in genom fönstret. Nils tittade sig omkring. Och då såg han något som fick honom att sitta helt stilla.",
+"Mammas stora kista stod öppen. Det var den kista där hon förvarade sina finaste saker: brudkronan, de gamla silverknapparna och den broderade sjalen. Ingen fick öppna den utom mamma. Men nu stod locket uppe. Och på kanten av kistan satt någon.",
+"Det var en tomte. En riktig tomte, inte större än en hand, med vitt skägg, svart rock och en bred hatt. Han satt och tittade på mammas silver, alldeles lugnt, som om han hade gjort det hundra gånger förut.",
+"Nils var inte rädd. Han var nyfiken. Och han var, som vanligt, sugen på att ställa till med något. På väggen hängde en gammal flughåv. Nils smög upp, tog håven och – svisch! – fångade tomten i nätet.",
+"Tomten sprattlade och trasslade in sig. – Släpp mig! pep han. Släpp mig, så får du en blank silverslant!",
+"Nils tänkte efter. En silverslant var mycket pengar. Han skakade ut tomten på golvet, och tomten la en slant i hans hand. Men så fort tomten var fri, ångrade sig Nils. Han borde ha bett om mer! Han lyfte håven för att fånga tomten igen.",
+"I samma ögonblick fick han en örfil. Den kom från ingenstans. Det small i hela huvudet, och Nils ramlade omkull, ner på golvet. Allt blev svart.",
+"***",
+"När Nils vaknade igen, var tomten borta. Kistan var stängd. Allt såg ut som vanligt. Men något var fel.",
+"Stolen bredvid honom var enorm. Bordet var högt som ett hus. Postillan låg där uppe som ett berg. Nils sprang fram till spegeln på väggen – och fick klättra upp på en pall för att se. Där i spegeln stod en pyttepojke, inte större än en tumme. Han hade Nils ansikte, Nils hår och Nils skjorta.",
+"– Nej! skrek Nils. Det är inte sant!",
+"Han förstod genast vad som hade hänt. Tomten hade förtrollat honom. Han sprang runt i hela stugan och ropade på tomten. Han lovade att aldrig mer vara elak. Men tomten syntes inte till.",
+"Nils sprang ut på gården för att leta. Och där hände nästa konstiga sak. Han förstod vad djuren sa.",
+"– Se på Nils Tummetott! kacklade hönsen. Nu är han inte stor längre! Det var rätt åt honom!",
+"– Kom hit, så får du se hur det känns att bli dragen i svansen, fräste katten och kom smygande.",
+"Korna i ladugården råmade så att väggarna skakade. – Kom in här, Nils Tummetott! Vi har några sparkar som vi har sparat åt dig!",
+"Nils sprang och gömde sig bakom en vattenhink. För första gången i sitt liv var han riktigt rädd. Och för första gången förstod han hur djuren hade känt sig när han retade dem.",
+"***",
+"Just då hördes ett ljud högt uppe på himlen. – Kom med! Kom med! Vi flyger till fjällen!",
+"Nils tittade upp. Det var en flock vildgäss. De flög i en lång rad, högt över gården, på väg norrut.",
+"På gården fanns det tama gäss också. De flaxade och sträckte på halsarna. Den största av dem var en vit gåskarl som hette Mårten. Han hade aldrig flugit längre än över staketet. Men nu fick han ett sådant begär att han slog med vingarna och sprang över gården.",
+"– Vänta på mig! ropade Mårten. Jag kommer med!",
+"Nils förstod att Mårten var på väg att flyga sin väg. Och Mårten var mammas och pappas bästa gås. – Nej, du får inte! ropade Nils. Han sprang fram och kastade armarna runt gåsens hals för att hålla fast honom.",
+"Men Nils var ju bara en tumme stor. Mårten märkte knappt att han hängde där. Han tog några långa skutt, slog med vingarna – och lyfte.",
+"Nils hängde i halsen och såg hur gården blev mindre och mindre under honom. Han kunde inte släppa taget nu. Då skulle han falla. Så han klättrade upp på gåsens rygg, höll sig fast i fjädrarna och blundade hårt.",
+"När han till slut vågade titta, låg hela Skåne utbrett under honom. Åkrarna såg ut som rutor på en stor rutig filt. Vägarna var tunna streck, och husen var små som tärningar.",
+"Nils Holgersson hade börjat sin resa."]},
+{title:"Akka från Kebnekajse",paras:[
+"Mårten flög och flög. Hans vingar värkte, och han flåsade så att det hördes. En tam gås är inte van vid att flyga långt. Men han ville inte ge upp. Han höll sig sist i vildgässens rad.",
+"– Du kommer aldrig att orka! ropade en av vildgässen. Vänd hem till din bondgård!",
+"– Jag ska visa er att en tam gås också kan flyga, flåsade Mårten.",
+"Längst fram i flocken flög en gammal grå gås. Hennes fjädrar var slitna, men hennes vingslag var lugna och starka. Det var hon som visade vägen. Hon hette Akka från Kebnekajse, och hon var över hundra år gammal. Alla i flocken lyssnade på henne.",
+"***",
+"När solen gick ner, landade flocken på isen på Vombsjön. Där var det tryggt, för ingen räv kunde ta sig ut på isen utan att höras.",
+"Mårten landade sist. Han föll ihop på isen och kunde inte röra sig. Han var så trött att han inte ens orkade äta.",
+"Nils hoppade ner från hans rygg. Han såg hur gåsen låg och darrade. Plötsligt tyckte Nils synd om honom. Han sprang till kanten av sjön, där isen hade smält. Han tog vatten i sina små händer och bar det till Mårten. Sedan letade han fram några gröna strån och lade framför gåsens näbb.",
+"Mårten drack och åt. Efter en stund lyfte han på huvudet. – Tack, sa han. Det där hade du inte gjort förut.",
+"– Nej, sa Nils tyst. Det hade jag inte.",
+"***",
+"Då kom Akka gående över isen. Hon tittade länge på Nils med sina skarpa ögon.",
+"– Vad är du för en? frågade hon.",
+"– Jag heter Nils Holgersson, sa Nils. Jag var en vanlig pojke ända tills i morse. Men så fångade jag en tomte, och nu är jag så här liten.",
+"Det blev tyst i flocken. Alla vildgässen tittade på honom. – En människa! viskade de. Människor är farliga. De skjuter på oss och tar våra ägg.",
+"– Han får inte följa med oss, sa Akka bestämt. Han kan sova här i natt. Men i morgon måste han gå hem.",
+"Nils sa ingenting. Han kröp in under Mårtens vinge, där det var varmt, och somnade.",
+"***",
+"Mitt i natten vaknade Nils av ett ljud. Det var ett knaster på isen. Sedan hördes ett skrik och vilda vingslag.",
+"Nils tittade fram. I månskenet såg han en stor röd räv. Det var Smirre, den listigaste räven i hela Skåne. Han hade smugit sig ut på isen, och nu hade han en ung vildgås i munnen.",
+"Hela flocken flög upp i luften och skrek. Men ingen av gässen vågade gå till anfall mot räven.",
+"Nils tänkte inte efter. Han sprang rakt mot Smirre, så fort hans små ben kunde springa. Han tog tag i rävens svans med båda händerna och drog av alla krafter.",
+"– Släpp gåsen! skrek han.",
+"Smirre blev så förvånad att han vände sig om. Han såg inget först, för Nils var ju så liten. Han öppnade munnen för att se efter – och den unga gåsen flög sin väg.",
+"Nu blev Smirre arg. Han snodde runt för att få tag i Nils. Men Nils höll fast i svansen, och varje gång räven vände sig om, svängde Nils med. Runt, runt gick det på isen. Till slut släppte Nils taget, sprang in bland träden vid stranden och klättrade upp i en bok.",
+"Smirre satte sig under trädet. – Du kommer ner till slut, sa han. Och då väntar jag här.",
+"***",
+"Hela natten satt Nils uppe i trädet, och hela natten satt Smirre nedanför och väntade. Nils frös så att tänderna skallrade. Men han gav inte upp.",
+"När det ljusnade, hördes vingslag. Vildgässen kom tillbaka. En efter en flög de ner, alldeles nära marken, precis framför räven. Smirre hoppade efter dem, men de var för snabba. Han hoppade och hoppade, tills han var alldeles yr och trött. Då lommade han iväg in i skogen och muttrade argt.",
+"Akka landade på grenen bredvid Nils. Hon var tyst en lång stund.",
+"– Du räddade en av mina gäss, sa hon till slut. Du var modig, fast du är så liten. Det glömmer vi inte.",
+"– Får jag följa med er nu? frågade Nils.",
+"Akka tittade på honom igen. Den här gången var hennes blick mildare. – Ja, sa hon. Du får följa med oss till fjällen. Men du måste lyda mig, och du får aldrig skada något djur.",
+"– Jag lovar, sa Nils. Och den här gången menade han det på riktigt.",
+"Samma morgon lyfte flocken från Vombsjön. Längst fram flög Akka. Längst bak flög en vit gåskarl. Och på hans rygg satt en pojke, inte större än en tumme, och såg ut över världen."]}
+],
+qs:[
+[{q:"Varför fick Nils stanna hemma från kyrkan?",o:["Han var sjuk","Han skulle läsa predikan i postillan","Han skulle passa djuren","Han hade sovit för länge"],a:1},
+{q:"Varför blev Nils förtrollad?",o:["Han ville fånga tomten en gång till","Han tog mammas silver","Han slog katten","Han brände postillan"],a:0}],
+[{q:"Hur hjälpte Nils Mårten på isen?",o:["Han bar vatten och gröna strån till honom","Han sjöng för honom","Han värmde honom med sin tröja","Han hämtade Akka"],a:0},
+{q:"Varför fick Nils följa med vildgässen till slut?",o:["Mårten bad om det","Han räddade en ung gås från räven","Han kunde flyga själv","Tomten bestämde det"],a:1}]
+]}
+];
+
+if(window.MORE){const n=BOOKS.find(b=>b.id==="nils");n.chapters.push(...MORE.nils.chapters);n.qs.push(...MORE.nils.qs);BOOKS.push(...MORE.books)}
+const T=(sv,ru)=>cur&&cur.lang==="RU"?ru:sv;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L=k=>{try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}};
+const S=(k,v)=>{if(window.noSave)return;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let set=Object.assign({fs:innerWidth>700?24:20,night:false},L("bok-set")||{});
+let pos=L("bok-pos")||{};
+let log=L("bok-log")||{};
+let cur=null,ch=0,pg=0,pages=1,W=0;
+function applySet(){document.body.classList.toggle("night",set.night);S("bok-set",set)}
+applySet();
+function shelf(){$("#reader").style.display="none";$("#shelf").style.display="block";
+const last=L("bok-last");const lb=BOOKS.find(b=>b.id===last);
+let h=`<h1>Min bokhylla</h1><p class="sub">Tryck på en bok för att läsa · Нажми на книгу</p>`;
+if(lb){const p=pos[lb.id]||{ch:0};h+=`<button class="cont" data-open="${lb.id}">Fortsätt läsa: <b>${esc(lb.title)}</b><small>Kapitel ${p.ch+1} av ${lb.chapters.length} · ${esc(lb.chapters[p.ch].title)}</small></button>`}
+h+=`<div class="board">`+BOOKS.map((b,i)=>`<button class="spine" data-open="${b.id}" style="background:${b.spine};color:${b.spineText};height:${150+(i%3)*14}px">${esc(b.title.split(" ").slice(0,3).join(" "))}</button>`).join("")+`</div><div class="plank"></div>`;
+h+=BOOKS.map(b=>{const p=pos[b.id];const done=Object.keys(log[b.id]||{}).length;return `<button class="cont" data-open="${b.id}">${esc(b.title)}<small>${esc(b.author)} · ${b.lang==="SV"?"svenska":"русский"} · ${b.chapters.length} kap.${done?` · läst ${done}`:""}</small></button>`}).join("");
+h+=`<p class="muted" style="margin-top:28px"><span id="par" style="cursor:pointer">För föräldrar</span></p><div id="parbox"></div>`;
+$("#shelf").innerHTML=h}
+function open(id){cur=BOOKS.find(b=>b.id===id);S("bok-last",id);const p=pos[id]||{ch:0,f:0};ch=Math.min(p.ch,cur.chapters.length-1);
+$("#shelf").style.display="none";$("#reader").style.display="flex";$("#b-title").textContent=cur.title;document.documentElement.lang=cur.lang==="SV"?"sv":"ru";
+render(p.f||0);wake()}
+function render(frac){const c=cur.chapters[ch];let first=true;
+$("#flow").innerHTML=`<div class="chn">${T("Kapitel","Глава")} ${ch+1}</div><h2 style="break-before:auto">${esc(c.title)}</h2>`+c.paras.map(p=>{if(p==="***"){first=true;return `<p class="orn">✦ ✦ ✦</p>`}const cl=first?' class="first"':"";first=false;return `<p${cl}>${esc(p)}</p>`}).join("");
+layout(frac)}
+function layout(frac){const vp=$("#vp"),fl=$("#flow");W=Math.floor(Math.min(640,document.documentElement.clientWidth-44));vp.style.width=W+"px";fl.style.fontSize=set.fs+"px";fl.style.columnWidth=W+"px";fl.style.width=W+"px";
+vp.scrollLeft=0;
+pages=count();
+pg=Math.min(pages-1,Math.max(0,Math.round((frac||0)*(pages-1))));show(false);setTimeout(recount,150);setTimeout(recount,600)}
+function count(){const fl=$("#flow");const r=document.createRange();r.selectNodeContents(fl);const rs=[...r.getClientRects()];const x0=fl.getBoundingClientRect().left;const mx=rs.reduce((m,x)=>Math.max(m,x.right),0)-x0;return Math.max(1,Math.floor((mx-1)/(W+44))+1)}
+function recount(){const n=count();if(n!==pages){pages=n;pg=Math.min(pg,pages-1);show(false)}}
+function show(anim=true){$("#vp").scrollTo({left:pg*(W+44),behavior:anim?"smooth":"auto"});
+$("#f-ch").textContent=`${T("Kap.","Гл.")} ${ch+1}/${cur.chapters.length}`;$("#f-pg").textContent=`${pg+1} / ${pages}`;$("#f-bar").style.width=((pg+1)/pages*100)+"%";
+pos[cur.id]={ch,f:pages>1?pg/(pages-1):0};S("bok-pos",pos)}
+function next(){if($(".over"))return;if(pg>=pages-1)pages=count();if(pg<pages-1){pg++;show()}else endCh()}
+function prev(){if($(".over"))return;if(pg>0){pg--;show()}else if(ch>0){ch--;render(1)}}
+function endCh(){const qs=(cur.qs||[])[ch];const done=(log[cur.id]||{})[ch];
+if(qs&&qs.length&&!done)return quiz(qs,0,[]);goNext()}
+function goNext(){if(ch<cur.chapters.length-1){ch++;render(0)}else over(`<h3>${cur.done?T("Slut","Конец"):T("Slut på boken för nu","Пока это всё")}</h3><p>${cur.done?T("Du har läst hela boken!","Ты прочитала всю книгу!"):T("Fler kapitel kommer snart.","Скоро будут новые главы.")}</p><button id="o-close">${T("Till hyllan","К полке")}</button>`,()=>shelf())}
+function over(html,onClose){const d=document.createElement("div");d.className="over";d.innerHTML=html;d.style.setProperty("--bt",$("#bar").offsetHeight+"px");$("#reader").appendChild(d);
+d.addEventListener("click",e=>{if(e.target.id==="o-close"){d.remove();onClose&&onClose()}});return d}
+function quiz(qs,i,ans){const q=qs[i];const ord=q.o.map((_,k)=>k).sort(()=>Math.random()-.5);
+const d=over(`<p class="muted">${T("Kapitel","Глава")} ${ch+1} · ${T("fråga","вопрос")} ${i+1} ${T("av","из")} ${qs.length}</p><h3>${esc(q.q)}</h3>`+ord.map(k=>`<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join("")+`<div id="qn"></div>`);
+d.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b||d.dataset.done)return;d.dataset.done=1;const k=+b.dataset.k,ok=k===q.a;
+b.classList.add(ok?"ok":"no");if(!ok)d.querySelector(`.opt[data-k="${q.a}"]`).classList.add("ok");ans.push(ok);
+d.querySelector("#qn").innerHTML=`<button id="qgo" style="margin-top:8px">${i+1<qs.length?T("Nästa fråga","Следующий вопрос"):T("Fortsätt läsa","Читать дальше")} ›</button>`;
+d.querySelector("#qgo").onclick=()=>{d.remove();if(i+1<qs.length)quiz(qs,i+1,ans);else{log[cur.id]=log[cur.id]||{};log[cur.id][ch]={d:new Date().toISOString().slice(0,10),r:ans.filter(Boolean).length,n:ans.length};S("bok-log",log);goNext()}}})}
+function toc(){const d=over(`<h3>${T("Innehåll","Оглавление")}</h3>`+cur.chapters.map((c,i)=>`<button class="toc${i===ch?" cur":""}" data-c="${i}">${i+1}. ${esc(c.title)}</button>`).join("")+`<button id="o-close" style="margin-top:8px">${T("Stäng","Закрыть")}</button>`);
+d.addEventListener("click",e=>{const b=e.target.closest(".toc");if(b){d.remove();ch=+b.dataset.c;render(0)}})}
+function parents(){const box=$("#parbox");if(box.innerHTML){box.innerHTML="";return}
+box.innerHTML=`<input id="pc" inputmode="numeric" placeholder="Kod" style="font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--btn);color:var(--ink);width:110px"> <button id="pok">OK</button><div id="pres"></div>`;
+$("#pok").onclick=()=>{if($("#pc").value.trim()!=="2026"){$("#pc").value="";$("#pc").placeholder="Fel kod";return}
+$("#pres").innerHTML=BOOKS.map(b=>{const l=log[b.id]||{};const ks=Object.keys(l).sort((a,c)=>a-c);return `<p><b>${esc(b.title)}</b><br>`+(ks.length?ks.map(k=>`Kap. ${+k+1}: ${l[k].d} · rätt ${l[k].r}/${l[k].n}`).join("<br>"):`<span class="muted">Inget läst ännu</span>`)+`</p>`}).join("")+backupHtml()}}
+let wl=null;async function wake(){try{if("wakeLock" in navigator&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cur&&$("#reader").style.display!=="none")wake()});
+document.addEventListener("click",e=>{const k=e.target.closest("[data-bk]");if(k)return backupClick(k,"bok-",[]);const o=e.target.closest("[data-open]");if(o)return open(o.dataset.open);if(e.target.id==="par")return parents()});
+$("#tapR").onclick=next;$("#tapL").onclick=prev;
+$("#b-home").onclick=shelf;$("#b-toc").onclick=toc;
+$("#b-minus").onclick=()=>{const f=pos[cur.id].f;set.fs=Math.max(16,set.fs-2);applySet();layout(f)};
+$("#b-plus").onclick=()=>{const f=pos[cur.id].f;set.fs=Math.min(32,set.fs+2);applySet();layout(f)};
+$("#b-night").onclick=()=>{set.night=!set.night;applySet()};
+let tx=null,ty=0;$("#vp").addEventListener("touchstart",e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+$("#vp").addEventListener("touchend",e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){e.preventDefault();dx<0?next():prev()}});
+document.addEventListener("keydown",e=>{if(!cur||$("#reader").style.display==="none")return;if(e.key==="ArrowRight")next();if(e.key==="ArrowLeft")prev()});
+let rt;window.addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(cur&&$("#reader").style.display!=="none")layout(pos[cur.id].f)},150)});
+shelf();
+try{document.fonts.ready.then(()=>{if(cur)recount()})}catch(e){}
+</script></body></html>
