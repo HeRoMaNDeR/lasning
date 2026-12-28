@@ -133,6 +133,9 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 let res={};try{res=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
 let seen={};try{seen=JSON.parse(localStorage.getItem("chitalka-seen-v1")||"{}")}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(res))}catch(e){}};
+// One-time: texts she finished before the reader moved here, with full marks. No "day", so they use up no daily limit.
+try{if(!localStorage.getItem("chitalka-gift-1")){for(const id of ["sv-maja-1","ru-sonya-1","sv-lucas-1","ru-varya-1"]){const n=TEXTS.find(t=>t.id===id).qs.length;res[id]={...res[id],s:n,n,d:(res[id]||{}).d||new Date().toLocaleDateString()};seen[id]=1}
+save();localStorage.setItem("chitalka-seen-v1",JSON.stringify(seen));localStorage.setItem("chitalka-gift-1","1")}}catch(e){}
 let st={view:"list",id:null,qi:0,right:0,picked:null};
 const app=$("#app"),home=app.innerHTML;
 const DKEY="chitalka-doll-v1";
